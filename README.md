@@ -348,4 +348,4 @@ Run `python3 scripts/check_rebuild.py` with Java 21 on PATH to compare rebuilt b
 
 For upstream ff0cd52, 211 of 227 dictionaries matched directly. Another 15 matched after removing spaces before frequency fields and keeping the last occurrence of repeated words with its children. This fallback is only a comparison step. The archived sources remain unchanged.
 
-For Nynorsk (main_nn), the original and rebuilt binaries differ by 52 bytes in size. Decoding both found the same 1,033,869 word-frequency entries and 1,992,027 distinct weighted bigrams. Bigram order differs. The tool reports this as a mismatch. Runtime suggestion order has not been verified.
+For Nynorsk (main_nn), keep each word’s bigrams in ascending frequency order with a stable sort. Ties retain their original order. This reproduces the final binary exactly, bringing the total to 227 of 227. The checker applies the fallback only in its temporary directory.

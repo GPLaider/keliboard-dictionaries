@@ -29,6 +29,23 @@ def normalize(source, dest):
                 out.write(line.replace(b', f=', b',f='))
 
 
+def order_bigrams(source, dest):
+    # Keep original order within equal frequencies, including ties at the cutoff.
+    group = []
+    with source.open('rb') as stream, dest.open('wb') as out:
+        def flush():
+            out.writelines(sorted(group, key=lambda row: int(row.rsplit(b',f=', 1)[1])))
+            group.clear()
+
+        for line in stream:
+            if line.lstrip().startswith(b'bigram='):
+                group.append(line)
+            else:
+                flush()
+                out.write(line)
+        flush()
+
+
 def check(source):
     binary = ROOT / source.parent.name.replace('wordlists', 'dictionaries') / (source.name.split('.')[0].lower() + '.dict')
     with tempfile.TemporaryDirectory() as directory:
@@ -36,11 +53,17 @@ def check(source):
         raw = tmp / source.stem
         with gzip.open(source, 'rb') as stream, raw.open('wb') as out:
             shutil.copyfileobj(stream, out)
-        for mode in ('original', 'normalized'):
+        modes = ('original', 'normalized')
+        if binary.name == 'main_nn.dict':
+            modes = ('original', 'ordered-bigrams')
+        for mode in modes:
             text = raw
             if mode == 'normalized':
                 text = tmp / 'normalized.combined'
                 normalize(raw, text)
+            elif mode == 'ordered-bigrams':
+                text = tmp / 'ordered.combined'
+                order_bigrams(raw, text)
             rebuilt = tmp / (mode + '.dict')
             subprocess.run(['java', '-Xmx3g', '-jar', ROOT / 'dicttool_aosp.jar',
                             'makedict', '-s', text, '-d', rebuilt], check=True,
