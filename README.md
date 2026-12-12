@@ -337,3 +337,7 @@ An empty dictionary is available in dictionaries/empty.dict.
   * `bigram=<b>` (below a `<word>`) will suggest `<b>` as next word before typing any letters
     * needs to have `f`
     * the value of `f` should be higher than the `f` for the `<word>`, but the available AOSP wordlist for US English actually uses 1, 2 and 3 for the 3 bigram suggestions (still seems to work)
+
+## Maintenance
+
+The weekly [review workflow](.github/workflows/dictionary-sync.yml) verifies SHA-256 hashes before updating existing source and binary pairs. It opens drafts only. Changed credits, license text, build inputs, catalog membership or unpaired changes require manual review. A failed run leaves the published branch unchanged. To check locally, run `python3 scripts/sync_mirror.py /path/to/clean/aosp-dictionaries` in a disposable mirror checkout with Python 3.11 or later. Review all changes before publishing.

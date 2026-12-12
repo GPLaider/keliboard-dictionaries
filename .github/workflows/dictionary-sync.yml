@@ -1,0 +1,43 @@
+name: Review dictionary updates
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 3 * * 1'
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: dictionary-review
+jobs:
+  review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Check reviewed licenses and paired word lists
+        run: |
+          git clone --depth=1 --single-branch -b main https://codeberg.org/Helium314/aosp-dictionaries.git "$RUNNER_TEMP/dicts"
+          python3 scripts/sync_mirror.py "$RUNNER_TEMP/dicts"
+      - name: Open a draft for human review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet && exit 0
+          branch="review/dicts-$(git -C "$RUNNER_TEMP/dicts" rev-parse HEAD)"
+          gh auth setup-git
+          if git ls-remote --exit-code origin "refs/heads/$branch"; then
+            echo "Review branch already exists"
+          else
+            git switch -c "$branch"
+            git add -u
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh reviewed dictionary snapshot'
+            git push origin "$branch"
+          fi
+          if [ "$(gh pr list --head "$branch" --state all --json number --jq length)" = 0 ]; then
+            gh pr create --draft --base main --head "$branch" --title 'Review upstream dictionary snapshot' --body 'Verify attribution, word lists, new hashes and install behavior before merging. Refresh KeliBoard assets after merge.'
+          fi
