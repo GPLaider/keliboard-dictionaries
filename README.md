@@ -341,3 +341,11 @@ An empty dictionary is available in dictionaries/empty.dict.
 ## Maintenance
 
 The weekly [review workflow](.github/workflows/dictionary-sync.yml) verifies SHA-256 hashes before updating existing source and binary pairs. It opens drafts only. Changed credits, license text, build inputs, catalog membership or unpaired changes require manual review. A failed run leaves the published branch unchanged. To check locally, run `python3 scripts/sync_mirror.py /path/to/clean/aosp-dictionaries` in a disposable mirror checkout with Python 3.11 or later. Review all changes before publishing.
+
+## Reproduction check
+
+Run `python3 scripts/check_rebuild.py` with Java 21 on PATH to compare rebuilt binaries in a temporary directory. Pass one or more .combined.gz paths for a shorter check. The command exits nonzero on unmatched binaries and never overwrites a dictionary.
+
+For upstream ff0cd52, 211 of 227 dictionaries matched directly. Another 15 matched after removing spaces before frequency fields and keeping the last occurrence of repeated words with its children. This fallback is only a comparison step. The archived sources remain unchanged.
+
+For Nynorsk (main_nn), the original and rebuilt binaries differ by 52 bytes in size. Decoding both found the same 1,033,869 word-frequency entries and 1,992,027 distinct weighted bigrams. Bigram order differs. The tool reports this as a mismatch. Runtime suggestion order has not been verified.
