@@ -1,0 +1,3 @@
+language: Malayalam (transliterated)
+source: transliterated using [ml2en](https://github.com/knadh/ml2en) from https://gitlab.com/indicproject/dictionaries/-/blob/master/ml_wordlist.combined
+license: GPLv2
